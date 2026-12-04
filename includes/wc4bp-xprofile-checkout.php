@@ -23,9 +23,6 @@ function wc4bp_custom_checkout_field($checkout)
 		return;
 	}
 
-	$shipping = bp_get_option('wc4bp_shipping_address_ids');
-	$billing = bp_get_option('wc4bp_billing_address_ids');
-
 	foreach ($bf_xprofile_options as $group_id => $fields) {
 		$group_fields_included = 0;
 		$display_group_name = true;
@@ -35,7 +32,7 @@ function wc4bp_custom_checkout_field($checkout)
 				continue;
 			}
 
-			if ((!empty($billing) && array_search($field_id, $billing)) || (!empty($shipping) && array_search($field_id, $shipping))) {
+			if (wc4bp_xprofile_address_field_type($field_id)) {
 				continue;
 			}
 
@@ -342,15 +339,9 @@ function wc4bp_custom_checkout_field_process()
 		return;
 	}
 
-	$shipping = bp_get_option('wc4bp_shipping_address_ids');
-	$billing = bp_get_option('wc4bp_billing_address_ids');
-	// The ids are missing when the WooBuddy profile sync is turned off.
-	$shipping = is_array($shipping) ? $shipping : array();
-	$billing = is_array($billing) ? $billing : array();
-
 	foreach ($bf_xprofile_options as $group_id => $fields) {
 		foreach ($fields as $field_id => $field) {
-			if (array_search($field['field_id'], $billing) || array_search($field['field_id'], $shipping)) {
+			if (wc4bp_xprofile_address_field_type($field_id)) {
 				continue;
 			}
 
@@ -509,18 +500,14 @@ function wc4bp_custom_override_checkout_fields($fields)
 		return $fields;
 	}
 
-	$shipping = bp_get_option('wc4bp_shipping_address_ids');
-	$billing = bp_get_option('wc4bp_billing_address_ids');
-
 	foreach ($bf_xprofile_options as $group_id => $bf_fields) {
 		foreach ($bf_fields as $bf_field_id => $bf_field) {
 			if (isset($bf_field['hide'])) {
-				if (array_search($bf_field_id, $billing)) {
-					$group_name = 'billing';
-				}
+				$group_name = wc4bp_xprofile_address_field_type($bf_field_id);
 
-				if (array_search($bf_field_id, $shipping)) {
-					$group_name = 'shipping';
+				// Only the WooBuddy address fields can be removed from the checkout.
+				if (!$group_name) {
+					continue;
 				}
 
 				$field_name = str_replace(' ', '_', $bf_field['field_name']);

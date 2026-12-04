@@ -443,8 +443,6 @@ function wc4bp_xprofile_admin_field($admin_field, $admin_group, $class = '')
 	global $field;
 
 	$bf_xprofile_options = get_option('bf_xprofile_options');
-	$shipping = bp_get_option('wc4bp_shipping_address_ids');
-	$billing = bp_get_option('wc4bp_billing_address_ids');
 
 	$field = $admin_field;
 ?>
@@ -490,7 +488,7 @@ function wc4bp_xprofile_admin_field($admin_field, $admin_group, $class = '')
             <input type="hidden" value="<?php echo esc_attr($field->description); ?>"
                 name="bf_xprofile_options[<?php echo esc_attr($admin_group->id); ?>][<?php echo esc_attr($field->id); ?>][description]">
 
-            <?php if ((is_array($billing) && array_search($field->id, $billing)) || (is_array($shipping) && array_search($field->id, $shipping))) { ?>
+            <?php if (wc4bp_xprofile_address_field_type($field->id)) { ?>
         <p>WooCommerce default field - Automatically Synced with BuddyPress</p>
         Remove from Checkout:
         <input
