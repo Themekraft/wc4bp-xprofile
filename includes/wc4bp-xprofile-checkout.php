@@ -272,6 +272,61 @@ function wc4bp_woo_replace_required_for_xprofile_checkout_fields()
 		</script>';
 }
 
+/**
+ * Date fields are rendered at checkout as day, month and year selects (field_ID_day, field_ID_month,
+ * field_ID_year). Combine them into field_ID the way BuddyPress does on the profile form, before the
+ * checkout fields are validated and saved.
+ */
+add_action('woocommerce_checkout_process', 'wc4bp_xprofile_format_checkout_dates', 5);
+
+function wc4bp_xprofile_format_checkout_dates()
+{
+	if (!function_exists('bp_xprofile_maybe_format_datebox_post_data')) {
+		return;
+	}
+
+	$bf_xprofile_options = get_option('bf_xprofile_options');
+
+	if (!is_array($bf_xprofile_options)) {
+		return;
+	}
+
+	foreach ($bf_xprofile_options as $group_id => $fields) {
+		if (!is_array($fields)) {
+			continue;
+		}
+
+		foreach ($fields as $field_id => $field) {
+			if (isset($field['checkout'])) {
+				bp_xprofile_maybe_format_datebox_post_data($field_id);
+			}
+		}
+	}
+}
+
+/**
+ * Value to store in the order for a checkout field: date fields are saved in the site date format,
+ * so the order screen and the order emails show a readable date.
+ */
+function wc4bp_xprofile_checkout_order_value($field_id, $value)
+{
+	if (!function_exists('xprofile_get_field')) {
+		return $value;
+	}
+
+	$xprofile_field = xprofile_get_field($field_id, null, false);
+
+	if (!empty($xprofile_field->type) && 'datebox' === $xprofile_field->type) {
+		$timestamp = strtotime($value);
+
+		if ($timestamp) {
+			return date_i18n(get_option('date_format'), $timestamp);
+		}
+	}
+
+	return $value;
+}
+
 /** Process the checkout */
 add_action('woocommerce_checkout_process', 'wc4bp_custom_checkout_field_process');
 
@@ -369,7 +424,7 @@ function wc4bp_custom_checkout_field_update_order_meta($order_id)
 
 				if (!empty($_POST[$field_slug])) {
 					if (!is_array($_POST[$field_slug])) {
-						$value = sanitize_text_field(wp_unslash($_POST[$field_slug]));
+						$value = wc4bp_xprofile_checkout_order_value($field_id, sanitize_text_field(wp_unslash($_POST[$field_slug])));
 					} else {
 						// Checkbox and multi select fields send an array, which sanitize_text_field() turns into an empty string.
 						$value = implode(', ', array_map('sanitize_text_field', wp_unslash($_POST[$field_slug])));
