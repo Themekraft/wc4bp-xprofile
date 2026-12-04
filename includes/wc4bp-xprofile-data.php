@@ -27,3 +27,34 @@ function wc4bp_xprofile_conditional_visibility_categories( $object_id, $object_t
 
 	return explode( ',', $category_ids );
 }
+
+/**
+ * Tell whether a profile field is one of the WooBuddy billing or shipping address fields.
+ *
+ * WooBuddy keeps the IDs of its address fields in the wc4bp_billing_address_ids and
+ * wc4bp_shipping_address_ids options, together with the ID of their profile group under the
+ * group_id key. Only the field entries are compared, and strictly, so a field whose ID matches
+ * the billing or shipping group ID is not taken for an address field.
+ *
+ * @param int|string $field_id Profile field ID.
+ *
+ * @return string|false 'billing' or 'shipping' for an address field, false for any other field.
+ */
+function wc4bp_xprofile_address_field_type( $field_id ) {
+	foreach ( array( 'billing', 'shipping' ) as $type ) {
+		$address_ids = bp_get_option( 'wc4bp_' . $type . '_address_ids' );
+
+		// The IDs are missing when the WooBuddy profile sync is turned off.
+		if ( ! is_array( $address_ids ) ) {
+			continue;
+		}
+
+		unset( $address_ids['group_id'] );
+
+		if ( in_array( (int) $field_id, array_map( 'intval', $address_ids ), true ) ) {
+			return $type;
+		}
+	}
+
+	return false;
+}
